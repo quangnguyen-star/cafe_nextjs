@@ -22,6 +22,9 @@ export type OrderDto = {
   status: OrderStatus;
   items: OrderItemDto[];
   total: number;
+  subtotal?: number | null;
+  discountAmount?: number | null;
+  promoCode?: string | null;
   createdAt: string;
 };
 
@@ -108,6 +111,27 @@ export function OrderCard({
           </li>
         ))}
       </ul>
+
+      {order.discountAmount != null && order.discountAmount > 0 && (
+        <div className="space-y-1">
+          <div
+            className="flex justify-between"
+            data-testid={`order-subtotal-${order.id}`}
+          >
+            <span>Subtotal</span>
+            <span>
+              ${(order.subtotal ?? order.total + order.discountAmount).toFixed(2)}
+            </span>
+          </div>
+          <div
+            className="flex justify-between text-success"
+            data-testid={`order-discount-${order.id}`}
+          >
+            <span>Discount{order.promoCode ? ` (${order.promoCode})` : ""}</span>
+            <span>-${order.discountAmount.toFixed(2)}</span>
+          </div>
+        </div>
+      )}
 
       <div
         className="flex justify-between font-semibold"

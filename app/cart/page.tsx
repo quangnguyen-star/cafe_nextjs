@@ -1,10 +1,18 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import useCartStorage from "../hooks/cartStorage/useCartStorage";
 import { toast, ToastContainer } from 'react-toastify';
 import { CartItemType, CartStorageType } from "@/types/hook/cartStorage/cartStorage";
+
+type PromoResult = {
+  code: string;
+  type: string;
+  discount: number;
+  subtotal: number;
+  total: number;
+};
 
 export default function CartPage() {
   const { getCart, removeItem, clearCartStorage } = useCartStorage();
@@ -27,6 +35,79 @@ export default function CartPage() {
   }, [orderId]);
   const items = cart?.items || [];
   const total = cart?.total;
+  const subtotal = total?.subtotal ?? 0;
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const [promoInput, setPromoInput] = useState("");
+  const [promoCode, setPromoCode] = useState<string | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoResult, setPromoResult] = useState<PromoResult | null>(null);
+
+  const validatePromo = useCallback(
+    async (code: string, amount: number) => {
+      const phone = (
+        formRef.current?.elements.namedItem("phone") as HTMLInputElement | null
+      )?.value?.trim();
+      setPromoBusy(true);
+      try {
+        const res = await fetch("/api/promo/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            subtotal: amount,
+            ...(phone ? { phone } : {}),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          setPromoResult(data as PromoResult);
+          setPromoError(null);
+        } else {
+          setPromoResult(null);
+          setPromoCode(null);
+          setPromoError(data?.error || "Could not apply this code.");
+        }
+      } catch {
+        setPromoResult(null);
+        setPromoCode(null);
+        setPromoError("Could not apply this code. Please try again.");
+      } finally {
+        setPromoBusy(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (promoCode && subtotal > 0) validatePromo(promoCode, subtotal);
+  }, [promoCode, subtotal, validatePromo]);
+
+  function applyPromo() {
+    const code = promoInput.trim();
+    if (!code) {
+      removePromo();
+      return;
+    }
+    setPromoError(null);
+    if (code === promoCode) {
+      validatePromo(code, subtotal);
+    } else {
+      setPromoResult(null);
+      setPromoCode(code);
+    }
+  }
+
+  function removePromo() {
+    setPromoCode(null);
+    setPromoResult(null);
+    setPromoError(null);
+    setPromoInput("");
+  }
+
+  const discount = promoResult ? promoResult.discount : 0;
+  const displayTotal = promoResult ? promoResult.total : subtotal;
 
   async function handleCheckout(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -59,6 +140,7 @@ export default function CartPage() {
         email,
         address: type === "delivery" ? address : undefined,
         notes,
+        promoCode: promoResult ? promoResult.code : undefined,
         items: items.map((i) => ({
           itemId: i.itemId,
           name: i.name,
@@ -79,6 +161,7 @@ export default function CartPage() {
 
     setOrderId(data.id);
     form.reset();
+    removePromo();
     clearCartStorage();
     return toast.success('order submitted');
   }
@@ -148,6 +231,7 @@ export default function CartPage() {
           </div>
 
           <form
+            ref={formRef}
             onSubmit={handleCheckout}
             className="bg-white border rounded-xl p-4 space-y-4 text-sm"
           >
@@ -206,9 +290,70 @@ export default function CartPage() {
               />
             </div>
 
+            <div className="space-y-1">
+              <label htmlFor="promo-code">Promo code</label>
+              <div className="flex gap-2">
+                <input
+                  id="promo-code"
+                  name="promo"
+                  value={promoInput}
+                  onChange={(e) => setPromoInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyPromo();
+                    }
+                  }}
+                  autoComplete="off"
+                  aria-describedby={promoError ? "promo-error" : undefined}
+                  className="w-full border rounded-lg px-3 py-2 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={applyPromo}
+                  disabled={promoBusy}
+                  className="rounded-full border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
+                >
+                  Apply
+                </button>
+                {promoCode && (
+                  <button
+                    type="button"
+                    onClick={removePromo}
+                    className="rounded-full border px-4 py-2 text-sm hover:bg-muted"
+                  >
+                    Remove code
+                  </button>
+                )}
+              </div>
+              {promoError && (
+                <p
+                  id="promo-error"
+                  role="alert"
+                  className="text-xs text-red-600"
+                  data-testid="promo-error"
+                >
+                  {promoError}
+                </p>
+              )}
+            </div>
+
+            {promoResult && (
+              <div className="space-y-1" data-testid="cart-discount">
+                <p className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span>${subtotal.toFixed(2)}</span>
+                </p>
+                <p className="flex justify-between text-success">
+                  <span>Discount ({promoResult.code})</span>
+                  <span>-${discount.toFixed(2)}</span>
+                </p>
+              </div>
+            )}
+
             <div className="flex items-center justify-between pt-2">
               <p className="font-semibold" data-testid="cart-total">
-                Total: ${total?.subtotal.toFixed(2)}
+                Total: ${displayTotal.toFixed(2)}
               </p>
               <button
                 type="submit"

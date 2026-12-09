@@ -1,6 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import OrderControls from "./OrderControls";
 
+function discountOf(order: object): number {
+  return (order as { discountAmount?: number | null }).discountAmount ?? 0;
+}
+
 export default async function AdminOrdersPage() {
   const orders = await prisma.order.findMany({
     orderBy: { createdAt: "desc" },
@@ -49,6 +53,18 @@ export default async function AdminOrdersPage() {
                   </li>
                 ))}
               </ul>
+              {Number(discountOf(order)) > 0 && (
+                <p
+                  className="text-xs text-success"
+                  data-testid={`order-discount-${order.id}`}
+                >
+                  Discount
+                  {(order as { promoCode?: string | null }).promoCode
+                    ? ` (${(order as { promoCode?: string | null }).promoCode})`
+                    : ""}
+                  : -${Number(discountOf(order)).toFixed(2)}
+                </p>
+              )}
               <p className="text-sm font-semibold mt-1">
                 Total: ${order.total.toFixed(2)}
               </p>
