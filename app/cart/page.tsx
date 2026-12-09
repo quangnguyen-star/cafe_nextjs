@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import useCartStorage from "../hooks/cartStorage/useCartStorage";
 import { toast, ToastContainer } from 'react-toastify';
 import { CartItemType } from "@/types/hook/cartStorage/cartStorage";
@@ -10,6 +11,14 @@ export default function CartPage() {
   const [loading, setLoading] = useState(false);
   const [orderId, setOrderId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/session")
+      .then((r) => r.json())
+      .then((s) => setSignedIn(Boolean(s?.user)))
+      .catch(() => setSignedIn(false));
+  }, []);
 
   const cart = getCart();
   const items = cart?.items || [];
@@ -64,7 +73,6 @@ export default function CartPage() {
       return;
     }
 
-    // clear();
     setOrderId(data.id);
     form.reset();
     clearCartStorage();
@@ -82,8 +90,6 @@ export default function CartPage() {
     }
   }
 
-  console.log(cart)
-
 
   return (
     <>
@@ -98,6 +104,14 @@ export default function CartPage() {
       {orderId && (
         <div className="bg-green-50 border border-green-200 text-green-800 text-sm rounded-xl p-3">
           Order placed successfully! Your order ID is <b>{orderId}</b>.
+          {signedIn && (
+            <>
+              {" "}
+              <Link href="/orders" className="underline font-medium">
+                View your orders
+              </Link>
+            </>
+          )}
         </div>
       )}
 
@@ -129,7 +143,7 @@ export default function CartPage() {
           </div>
 
           <form
-            // onSubmit={handleCheckout}
+            onSubmit={handleCheckout}
             className="bg-white border rounded-xl p-4 space-y-4 text-sm"
           >
             <h2 className="font-semibold">Checkout</h2>

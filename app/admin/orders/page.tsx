@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import OrderControls from "./OrderControls";
 
 export default async function AdminOrdersPage() {
   const orders = await prisma.order.findMany({
@@ -17,6 +18,7 @@ export default async function AdminOrdersPage() {
           {orders.map((order) => (
             <div
               key={order.id}
+              data-testid={`order-${order.id}`}
               className="bg-white border rounded-xl p-3 text-sm space-y-1"
             >
               <div className="flex items-center justify-between">
@@ -28,7 +30,17 @@ export default async function AdminOrdersPage() {
                 </p>
               </div>
               <p className="text-xs text-slate-500">
-                Phone: {order.phone} • Status: {order.status}
+                Phone: {order.phone} • Status:{" "}
+                <span
+                  data-testid={`order-status-${order.id}`}
+                  className={
+                    order.status === "CANCELLED"
+                      ? "font-semibold text-red-600 line-through"
+                      : undefined
+                  }
+                >
+                  {order.status}
+                </span>
               </p>
               <ul className="text-xs list-disc ml-4 mt-1">
                 {order.items.map((item) => (
@@ -40,6 +52,7 @@ export default async function AdminOrdersPage() {
               <p className="text-sm font-semibold mt-1">
                 Total: ${order.total.toFixed(2)}
               </p>
+              <OrderControls id={order.id} status={order.status} />
             </div>
           ))}
         </div>
