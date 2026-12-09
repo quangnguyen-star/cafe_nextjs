@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import useCartStorage from "../hooks/cartStorage/useCartStorage";
 import { toast, ToastContainer } from 'react-toastify';
-import { CartItemType } from "@/types/hook/cartStorage/cartStorage";
+import { CartItemType, CartStorageType } from "@/types/hook/cartStorage/cartStorage";
 
 export default function CartPage() {
   const { getCart, removeItem, clearCartStorage } = useCartStorage();
@@ -20,7 +20,11 @@ export default function CartPage() {
       .catch(() => setSignedIn(false));
   }, []);
 
-  const cart = getCart();
+  const [cart, setCart] = useState<CartStorageType | undefined>(undefined);
+
+  useEffect(() => {
+    setCart(getCart());
+  }, [orderId]);
   const items = cart?.items || [];
   const total = cart?.total;
 
@@ -84,6 +88,7 @@ export default function CartPage() {
 
     try {
       removeItem(item);
+      setCart(getCart());
       return toast.error(`${item.quantity} ${item.name} removed`);
     } catch (error) {
       

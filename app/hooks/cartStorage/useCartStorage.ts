@@ -19,6 +19,8 @@ const useCartStorage = () => {
     }, [])
     
     const getCart = (): CartStorageType | undefined => {
+        if (typeof window === 'undefined') return;
+
         const storage = localStorage.getItem('cart');
 
         if (!storage) return;

@@ -8,7 +8,12 @@ type Props = {
 };
 
 export default async function ItemDetailPage({ params }: Props) {
-  const decodeUrl = decodeURI(params.slug);
+  let decodeUrl = params.slug;
+  try {
+    decodeUrl = decodeURIComponent(params.slug);
+  } catch {
+    notFound();
+  }
   const item = await prisma.item.findUnique({
     where: { slug: decodeUrl },
   });
@@ -20,10 +25,11 @@ export default async function ItemDetailPage({ params }: Props) {
   return (
     <div className="grid gap-8 md:grid-cols-2">
       <div className="relative aspect-[4/3] bg-slate-200 rounded-xl flex items-center justify-center text-sm text-slate-700">
-        <Image src={item.imageUrl ? item.imageUrl : ''}
-               alt={item.name}
-               fill
-                />
+        {item.imageUrl ? (
+          <Image src={item.imageUrl} alt={item.name} fill />
+        ) : (
+          <span>No image available</span>
+        )}
       </div>
 
       <div className="space-y-4">

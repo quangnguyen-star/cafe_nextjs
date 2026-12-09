@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useCartStore } from "@/lib/cart-store";
-import { ItemType } from "@/types/item/item";
+import { ItemType, MultiPriceType } from "@/types/item/item";
 import { CartItemType } from '@/types/hook/cartStorage/cartStorage';
 import { multiPriceHandler } from "@/app/utilities/utilities";
 import useCartStorage from '@/app/hooks/cartStorage/useCartStorage';
@@ -28,7 +28,17 @@ export function ItemCustomizer({ item }: ItemCustomizerProps) {
   const [notes, setNotes] = useState("");
   const [quantity, setQuantity] = useState(1);
   
-  const price = item.multiPrice ? JSON.parse(item.multiPrice) : {}
+  const basePriceBySize: MultiPriceType = {
+    small: item.basePrice,
+    medium: item.basePrice,
+    large: item.basePrice,
+  };
+  let price: MultiPriceType = basePriceBySize;
+  try {
+    price = item.multiPrice ? JSON.parse(item.multiPrice) : basePriceBySize;
+  } catch {
+    price = basePriceBySize;
+  }
   const prices = multiPriceHandler(price, size);
 
   const unitPrice = (prices || item.basePrice)  + (extraShot ? 0.8 : 0) + (oatMilk ? 0.5 : 0);
