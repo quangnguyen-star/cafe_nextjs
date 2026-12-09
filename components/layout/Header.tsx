@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -13,6 +14,26 @@ const navLinks = [
 
 export function Header() {
   const pathname = usePathname();
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active) setSignedIn(Boolean(data?.user));
+      })
+      .catch(() => {
+        if (active) setSignedIn(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  const links = signedIn
+    ? [...navLinks, { href: "/orders", label: "My Orders" }]
+    : navLinks;
 
   return (
     <header className="border-b bg-white/80 backdrop-blur">
@@ -22,7 +43,7 @@ export function Header() {
         </Link>
 
         <nav className="hidden md:flex items-center gap-6">
-          {navLinks.map((link) => {
+          {links.map((link) => {
             const isActive =
               pathname === link.href || pathname.startsWith(`${link.href}/`);
             return (
