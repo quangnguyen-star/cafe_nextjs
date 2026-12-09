@@ -15,6 +15,7 @@ RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+RUN node_modules/.bin/prisma generate
 RUN if [ -f pnpm-lock.yaml ]; then pnpm run build; \
     elif [ -f yarn.lock ]; then yarn build; \
     else npm run build; fi
@@ -38,4 +39,4 @@ RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /out ./
 USER app
 EXPOSE 3000
-CMD ["sh", "-c", "if [ -f .fleet-standalone ]; then exec node server.js; else exec node_modules/.bin/next start -H 0.0.0.0 -p \"$PORT\"; fi"]
+CMD ["sh", "-c", "node_modules/.bin/prisma db push --skip-generate; if [ -f .fleet-standalone ]; then exec node server.js; else exec node_modules/.bin/next start -H 0.0.0.0 -p \"$PORT\"; fi"]
