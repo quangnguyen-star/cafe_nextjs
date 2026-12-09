@@ -257,6 +257,17 @@
      "value": "{{secret:QA_SEED_PROMO_CART_CODE}}"
     },
     {
+     "kind": "action",
+     "op": "click",
+     "intent": "apply the code",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Apply",
+      "exact": true
+     }
+    },
+    {
      "kind": "assert",
      "op": "assert",
      "intent": "the discount line shows",
@@ -266,17 +277,6 @@
        "by": "testid",
        "name": "cart-discount"
       }
-     }
-    },
-    {
-     "kind": "action",
-     "op": "click",
-     "intent": "apply the code",
-     "target": {
-      "by": "role",
-      "role": "button",
-      "name": "Apply",
-      "exact": true
      }
     },
     {
@@ -370,6 +370,17 @@
      "value": "NOPE{{run_id}}"
     },
     {
+     "kind": "action",
+     "op": "click",
+     "intent": "apply the code",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Apply",
+      "exact": true
+     }
+    },
+    {
      "kind": "assert",
      "op": "assert",
      "intent": "the inline error is shown",
@@ -379,17 +390,6 @@
        "by": "testid",
        "name": "promo-error"
       }
-     }
-    },
-    {
-     "kind": "action",
-     "op": "click",
-     "intent": "apply the code",
-     "target": {
-      "by": "role",
-      "role": "button",
-      "name": "Apply",
-      "exact": true
      }
     },
     {
@@ -413,7 +413,8 @@
       "kind": "visible",
       "target": {
        "by": "text",
-       "name": "Total: $4.50"
+       "name": "Total: $4.50",
+       "exact": true
       }
      },
      "timeout_ms": 15000
@@ -519,6 +520,19 @@
       "name": "Apply",
       "exact": true
      }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the discount line shows before ordering",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "cart-discount"
+      }
+     },
+     "timeout_ms": 15000
     },
     {
      "kind": "action",
