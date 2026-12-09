@@ -1,0 +1,900 @@
+{
+  "schema_version": "1.1.0",
+  "run_id": "cn5-1-plan-order-tracking-per-client-cancel-order",
+  "_about": "Seed contract (QA_SEED_CMD prints these ids): ORDER_OWN_NEW_ID, ORDER_OWN_POLL_ID, ORDER_OWN_CANCEL_ID, ORDER_OWN_PREPARING_ID are orders of the $QA_LOGIN_EMAIL user (NEW, NEW, NEW, PREPARING); ORDER_OTHER_ID is another user's order; ORDER_ADMIN_STATUS_ID and ORDER_ADMIN_CANCEL_ID are NEW orders any admin can act on; ITEM_SLUG is the slug of an active menu item with a base price.",
+  "config": {
+    "base_url": "http://localhost:3000",
+    "parallelism": 1,
+    "video": "fail",
+    "default_timeout_ms": 15000
+  },
+  "namespace": {
+    "run_id": "cn5-1-plan-order-tracking-per-client-cancel-order",
+    "email": "qa+cn5-1-plan-order-tracking@gomu.ai",
+    "tag": "QA RUN cn5-1-plan-order-tracking-per-client-cancel-order"
+  },
+  "scenarios": [
+    {
+      "name": "Signed-out visitor opening My Orders is sent to sign in",
+      "tags": [
+        "CN5-5",
+        "AC-1.1"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "signed-out visitor opens My Orders",
+          "url": "/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "redirected to the sign-in page",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/auth/signin"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the sign-in form is shown",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "button",
+              "name": "Sign In"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the orders API refuses a signed-out caller",
+          "method": "GET",
+          "api_path": "/api/orders",
+          "status": 401
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "try the admin area signed out too",
+          "url": "/admin/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "also sent to sign in",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/auth/signin"
+          }
+        }
+      ]
+    },
+    {
+      "name": "My Orders lists the client's own orders with status and none of another client's",
+      "tags": [
+        "CN5-5",
+        "AC-1"
+      ],
+      "session": true,
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open My Orders",
+          "url": "/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the session lands on My Orders, not sign-in",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/orders"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "own order is listed",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "order-{{secret:QA_SEED_ORDER_OWN_NEW_ID}}"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "own order shows its status",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "order-status-{{secret:QA_SEED_ORDER_OWN_NEW_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "another client's order is not listed",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "order-{{secret:QA_SEED_ORDER_OTHER_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read own order back",
+          "method": "GET",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_OWN_NEW_ID}}",
+          "capture": {
+            "own_status": "$.status"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "own order is still NEW",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "own_status",
+            "value": "NEW"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "another client's order is not readable",
+          "method": "GET",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_OTHER_ID}}",
+          "status": 404
+        }
+      ]
+    },
+    {
+      "name": "My Orders updates an order's status without a manual reload",
+      "tags": [
+        "CN5-5",
+        "AC-1.2"
+      ],
+      "session": true,
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open My Orders",
+          "url": "/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the order is NEW and cancellable",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "order-cancel-{{secret:QA_SEED_ORDER_OWN_POLL_ID}}"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "status changes on the server while the page stays open",
+          "method": "PATCH",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_OWN_POLL_ID}}",
+          "capture": {
+            "changed": "$.status"
+          },
+          "body": {
+            "action": "cancel"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "server reports CANCELLED",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "changed",
+            "value": "CANCELLED"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the open page picks up the change on its own (polling)",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "order-cancel-{{secret:QA_SEED_ORDER_OWN_POLL_ID}}"
+            }
+          },
+          "timeout_ms": 40000
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read back the stored status",
+          "method": "GET",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_OWN_POLL_ID}}",
+          "capture": {
+            "stored": "$.status"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "stored status is CANCELLED",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "stored",
+            "value": "CANCELLED"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Client cancels their own NEW order and sees it marked Cancelled",
+      "tags": [
+        "CN5-5",
+        "AC-2"
+      ],
+      "session": true,
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open My Orders",
+          "url": "/orders"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "click Cancel order on the NEW order",
+          "target": {
+            "by": "testid",
+            "name": "order-cancel-{{secret:QA_SEED_ORDER_OWN_CANCEL_ID}}"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "inline confirmation is offered",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "button",
+              "name": "Yes, cancel order"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "confirm the cancellation",
+          "target": {
+            "by": "role",
+            "role": "button",
+            "name": "Yes, cancel order"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "cancellation toast appears",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "Order cancelled.",
+              "exact": true
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "Cancel is no longer offered on the cancelled order",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "order-cancel-{{secret:QA_SEED_ORDER_OWN_CANCEL_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "no error is shown",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "order-error-{{secret:QA_SEED_ORDER_OWN_CANCEL_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read back the stored order",
+          "method": "GET",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_OWN_CANCEL_ID}}",
+          "capture": {
+            "cancelled_status": "$.status"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the API confirms status CANCELLED",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "cancelled_status",
+            "value": "CANCELLED"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancel is not offered once the order is being prepared",
+      "tags": [
+        "CN5-5",
+        "AC-2.1"
+      ],
+      "session": true,
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open My Orders",
+          "url": "/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the preparing order is listed with its status",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "order-status-{{secret:QA_SEED_ORDER_OWN_PREPARING_ID}}"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "no Cancel order button on a preparing order",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "order-cancel-{{secret:QA_SEED_ORDER_OWN_PREPARING_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the API refuses to cancel it",
+          "method": "PATCH",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_OWN_PREPARING_ID}}",
+          "status": 409,
+          "body": {
+            "action": "cancel"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read back the stored order",
+          "method": "GET",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_OWN_PREPARING_ID}}",
+          "capture": {
+            "prep_status": "$.status"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the order is still PREPARING",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "prep_status",
+            "value": "PREPARING"
+          }
+        }
+      ]
+    },
+    {
+      "name": "A client cannot see or cancel another client's order",
+      "tags": [
+        "CN5-4",
+        "AC-2.2"
+      ],
+      "session": true,
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open My Orders",
+          "url": "/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "own order is listed (page has loaded)",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "order-{{secret:QA_SEED_ORDER_OWN_NEW_ID}}"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the other client's order is not on screen",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "order-{{secret:QA_SEED_ORDER_OTHER_ID}}"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "reading another client's order is refused",
+          "method": "GET",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_OTHER_ID}}",
+          "status": 404,
+          "capture": {
+            "read_error": "$.error"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "cancelling another client's order is refused",
+          "method": "PATCH",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_OTHER_ID}}",
+          "status": 404,
+          "body": {
+            "action": "cancel"
+          },
+          "capture": {
+            "cancel_error": "$.error"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the read is refused as Not found",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "read_error",
+            "value": "Not found"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the cancel is refused as Not found",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "cancel_error",
+            "value": "Not found"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "reload My Orders after the refused attempts",
+          "url": "/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "own order is still listed",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "order-{{secret:QA_SEED_ORDER_OWN_NEW_ID}}"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the other client's order is still not on screen",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "testid",
+              "name": "order-{{secret:QA_SEED_ORDER_OTHER_ID}}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin changes an order's status from the admin orders page",
+      "tags": [
+        "CN5-6",
+        "AC-3"
+      ],
+      "session": "admin",
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the admin orders page",
+          "url": "/admin/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the admin session lands on the admin orders page",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/admin/orders"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the order is listed",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "order-{{secret:QA_SEED_ORDER_ADMIN_STATUS_ID}}"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "action",
+          "op": "select",
+          "intent": "set the status to PREPARING",
+          "target": {
+            "by": "testid",
+            "name": "status-select-{{secret:QA_SEED_ORDER_ADMIN_STATUS_ID}}"
+          },
+          "value": "PREPARING"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "update confirmation appears",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "Order updated",
+              "exact": true
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the select shows PREPARING after the page refreshes",
+          "expected": {
+            "kind": "value_equals",
+            "target": {
+              "by": "testid",
+              "name": "status-select-{{secret:QA_SEED_ORDER_ADMIN_STATUS_ID}}"
+            },
+            "value": "PREPARING"
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "reload the admin orders page",
+          "url": "/admin/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the new status persisted across reload",
+          "expected": {
+            "kind": "value_equals",
+            "target": {
+              "by": "testid",
+              "name": "status-select-{{secret:QA_SEED_ORDER_ADMIN_STATUS_ID}}"
+            },
+            "value": "PREPARING"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read back the stored order",
+          "method": "GET",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_ADMIN_STATUS_ID}}",
+          "capture": {
+            "adm_status": "$.status"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the API confirms PREPARING",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "adm_status",
+            "value": "PREPARING"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin cancels an order from the admin orders page",
+      "tags": [
+        "CN5-6",
+        "AC-3"
+      ],
+      "session": "admin",
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the admin orders page",
+          "url": "/admin/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the order is listed",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "order-{{secret:QA_SEED_ORDER_ADMIN_CANCEL_ID}}"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "click Cancel on the order",
+          "target": {
+            "by": "testid",
+            "name": "cancel-order-{{secret:QA_SEED_ORDER_ADMIN_CANCEL_ID}}"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "update confirmation appears",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "Order updated",
+              "exact": true
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the select shows CANCELLED",
+          "expected": {
+            "kind": "value_equals",
+            "target": {
+              "by": "testid",
+              "name": "status-select-{{secret:QA_SEED_ORDER_ADMIN_CANCEL_ID}}"
+            },
+            "value": "CANCELLED"
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "reload the admin orders page",
+          "url": "/admin/orders"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the cancellation persisted across reload",
+          "expected": {
+            "kind": "value_equals",
+            "target": {
+              "by": "testid",
+              "name": "status-select-{{secret:QA_SEED_ORDER_ADMIN_CANCEL_ID}}"
+            },
+            "value": "CANCELLED"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read back the stored order",
+          "method": "GET",
+          "api_path": "/api/orders/{{secret:QA_SEED_ORDER_ADMIN_CANCEL_ID}}",
+          "capture": {
+            "adm_can": "$.status"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the API confirms CANCELLED",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "adm_can",
+            "value": "CANCELLED"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer places an order from the cart checkout and finds it in My Orders",
+      "tags": [
+        "CN5-6",
+        "AC-4"
+      ],
+      "session": true,
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open a seeded menu item",
+          "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "add it to the cart",
+          "target": {
+            "by": "role",
+            "role": "button",
+            "name": "Add to Cart"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the cart",
+          "url": "/cart"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "fill the order name, tagged with our run",
+          "target": {
+            "by": "role",
+            "role": "textbox",
+            "nth": 0
+          },
+          "value": "QA RUN {{run_id}} checkout"
+        },
+        {
+          "kind": "action",
+          "op": "fill",
+          "intent": "fill the phone",
+          "target": {
+            "by": "role",
+            "role": "textbox",
+            "nth": 1
+          },
+          "value": "5550100"
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "place the order",
+          "target": {
+            "by": "role",
+            "role": "button",
+            "name": "Place Order (Pay on pickup)"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "order confirmation is shown",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "Order placed successfully!"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "read the newest of the session user's own orders",
+          "method": "GET",
+          "api_path": "/api/orders",
+          "capture": {
+            "placed_id": "$[0].id",
+            "placed_name": "$[0].name",
+            "placed_status": "$[0].status"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the stored order is the one just placed",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "placed_name",
+            "value": "QA RUN {{run_id}} checkout"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "it starts as NEW",
+          "expected": {
+            "kind": "capture_equals",
+            "capture_name": "placed_status",
+            "value": "NEW"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "follow the link to My Orders",
+          "target": {
+            "by": "role",
+            "role": "link",
+            "name": "View your orders"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the placed order is listed in My Orders",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "testid",
+              "name": "order-{{placed_id}}"
+            }
+          },
+          "timeout_ms": 15000
+        }
+      ]
+    }
+  ]
+}
