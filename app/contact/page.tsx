@@ -18,7 +18,7 @@ export default function ContactPage() {
             rows={4}
           />
         </div>
-        <button className="rounded-full bg-amber-600 text-white px-5 py-2 text-sm font-medium hover:bg-amber-700">
+        <button className="rounded-full bg-primary text-white px-5 py-2 text-sm font-medium hover:bg-primary-hover">
           Send Message
         </button>
       </form>

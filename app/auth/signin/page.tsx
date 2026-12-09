@@ -55,7 +55,7 @@ export default function SignInPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-full bg-amber-600 text-white py-2 text-sm font-medium hover:bg-amber-700 disabled:opacity-60"
+          className="w-full rounded-full bg-primary text-white py-2 text-sm font-medium hover:bg-primary-hover disabled:opacity-60"
         >
           {loading ? "Signing in..." : "Sign In"}
         </button>

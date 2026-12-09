@@ -113,7 +113,7 @@ export default function AdminMenuPage() {
             <button
               type="submit"
               disabled={savingCat}
-              className="rounded-full bg-amber-600 text-white px-4 py-1.5 text-sm font-medium hover:bg-amber-700 disabled:opacity-60"
+              className="rounded-full bg-primary text-white px-4 py-1.5 text-sm font-medium hover:bg-primary-hover disabled:opacity-60"
             >
               {savingCat ? "Saving..." : "Create Category"}
             </button>
@@ -183,7 +183,7 @@ export default function AdminMenuPage() {
               <button
                 type="submit"
                 disabled={savingItem}
-                className="rounded-full bg-amber-600 text-white px-4 py-1.5 text-sm font-medium hover:bg-amber-700 disabled:opacity-60"
+                className="rounded-full bg-primary text-white px-4 py-1.5 text-sm font-medium hover:bg-primary-hover disabled:opacity-60"
               >
                 {savingItem ? "Saving..." : "Create Item"}
               </button>

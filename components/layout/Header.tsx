@@ -52,7 +52,7 @@ export function Header() {
                 href={link.href}
                 className={`text-sm ${
                   isActive
-                    ? "font-semibold text-amber-700"
+                    ? "font-semibold text-primary"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >

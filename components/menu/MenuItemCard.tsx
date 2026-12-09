@@ -32,11 +32,11 @@ export function MenuItemCard({ item }: Props) {
       <div className="flex items-center justify-between mt-2">
         {/* <Link
           href={`/menu/${item.slug}`}
-          className="text-xs text-amber-700 hover:underline"
+          className="text-xs text-primary hover:underline"
         >
           Customise
         </Link> */}
-        <button className=" w-full h-10 text-xs rounded-sm bg-amber-600 text-white px-3 py-1 hover:bg-amber-700">
+        <button className=" w-full h-10 text-xs rounded-sm bg-primary text-white px-3 py-1 hover:bg-primary-hover">
           Add to Cart
         </button>
       </div>

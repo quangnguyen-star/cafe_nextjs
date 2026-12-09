@@ -80,7 +80,7 @@ export function ItemCustomizer({ item }: ItemCustomizerProps) {
               type="button"
               onClick={() => setSize(s)}
               className={`border rounded-full px-3 py-1 ${
-                size === s ? "bg-amber-600 text-white border-amber-600" : ""
+                size === s ? "bg-primary text-white border-primary" : ""
               }`}
             >
               {s.charAt(0).toUpperCase() + s.slice(1)}
@@ -168,7 +168,7 @@ export function ItemCustomizer({ item }: ItemCustomizerProps) {
           <button
             type="button"
             onClick={handleAddToCart}
-            className="mt-1 rounded-full bg-amber-600 text-white px-5 py-2 text-sm font-medium hover:bg-amber-700"
+            className="mt-1 rounded-full bg-primary text-white px-5 py-2 text-sm font-medium hover:bg-primary-hover"
           >
             Add to Cart
           </button>

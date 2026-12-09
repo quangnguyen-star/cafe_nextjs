@@ -208,7 +208,7 @@ export default function CartPage() {
               <button
                 type="submit"
                 disabled={loading || items.length === 0}
-                className="rounded-full bg-amber-600 text-white px-5 py-2 text-sm font-medium hover:bg-amber-700 disabled:opacity-60"
+                className="rounded-full bg-primary text-white px-5 py-2 text-sm font-medium hover:bg-primary-hover disabled:opacity-60"
               >
                 {loading ? "Placing order..." : "Place Order (Pay on pickup)"}
               </button>

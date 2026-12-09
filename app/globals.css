@@ -9,3 +9,7 @@ body {
 * {
   box-sizing: border-box;
 }
+
+:focus-visible {
+  @apply outline-none ring-2 ring-primary ring-offset-2;
+}

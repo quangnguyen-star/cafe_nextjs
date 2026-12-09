@@ -19,7 +19,7 @@ export default async function ItemDetailPage({ params }: Props) {
 
   return (
     <div className="grid gap-8 md:grid-cols-2">
-      <div className="relative aspect-[4/3] bg-slate-200 rounded-xl flex items-center justify-center text-sm text-slate-500">
+      <div className="relative aspect-[4/3] bg-slate-200 rounded-xl flex items-center justify-center text-sm text-slate-700">
         <Image src={item.imageUrl ? item.imageUrl : ''}
                alt={item.name}
                fill

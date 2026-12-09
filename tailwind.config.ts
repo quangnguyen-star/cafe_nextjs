@@ -6,7 +6,11 @@ const config: Config = {
     "./components/**/*.{js,ts,jsx,tsx}"
   ],
   theme: {
-    extend: {}
+    extend: {
+      colors: {
+        primary: { DEFAULT: "#b45309", hover: "#92400e" }
+      }
+    }
   },
   plugins: []
 };
