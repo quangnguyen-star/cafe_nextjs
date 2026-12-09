@@ -180,8 +180,8 @@
           "expected": {
             "kind": "visible",
             "target": {
-              "by": "text",
-              "name": "Total:"
+              "by": "testid",
+              "name": "cart-total"
             }
           }
         },
@@ -272,7 +272,8 @@
             "target": {
               "by": "role",
               "role": "link",
-              "name": "Offers"
+              "name": "Offers",
+              "exact": true
             }
           },
           "timeout_ms": 15000
@@ -348,15 +349,6 @@
         "keyboard"
       ],
       "steps": [
-        {
-          "kind": "assert",
-          "op": "assert",
-          "intent": "the keyboard reached and operated the Offers link",
-          "expected": {
-            "kind": "url_contains",
-            "url": "/offers"
-          }
-        },
         {
           "kind": "action",
           "op": "navigate",

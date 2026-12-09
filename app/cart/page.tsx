@@ -207,7 +207,7 @@ export default function CartPage() {
             </div>
 
             <div className="flex items-center justify-between pt-2">
-              <p className="font-semibold">
+              <p className="font-semibold" data-testid="cart-total">
                 Total: ${total?.subtotal.toFixed(2)}
               </p>
               <button
