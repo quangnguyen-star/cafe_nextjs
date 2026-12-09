@@ -32,6 +32,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <a href="/admin/offers" className="block hover:underline">
             Offers
           </a>
+          <a href="/admin/promos" className="block hover:underline">
+            Promos
+          </a>
           <a href="/admin/settings" className="block hover:underline">
             Settings
           </a>
