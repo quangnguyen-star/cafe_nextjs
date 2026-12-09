@@ -11,7 +11,7 @@ RUN --mount=type=secret,id=npmrc,required=false npm_config_userconfig=/run/secre
 
 FROM node:20-alpine AS build
 WORKDIR /app
-RUN corepack enable
+RUN apk add --no-cache openssl && corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -35,6 +35,8 @@ RUN mkdir /out && if [ -d .next/standalone ]; then \
 FROM node:20-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# Prisma's query engine loads libssl at runtime; the bare Alpine image has none.
+RUN apk add --no-cache openssl
 RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /out ./
 USER app
