@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
+  const session = await getServerSession(authOptions);
+  const user = session?.user as { id?: string; role?: string } | undefined;
+  if (!user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const orders = await prisma.order.findMany({
+    where: user.role === "ADMIN" ? undefined : { userId: user.id },
     orderBy: { createdAt: "desc" },
     include: { items: true },
     take: 50,
@@ -11,6 +20,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const session = await getServerSession(authOptions);
+  const userId = (session?.user as { id?: string } | undefined)?.id;
   const body = await request.json();
   const {
     type,
@@ -55,6 +66,7 @@ export async function POST(request: Request) {
       address,
       notes,
       total,
+      userId: userId ?? null,
       items: {
         create: items.map((i) => ({
           itemId: i.itemId,

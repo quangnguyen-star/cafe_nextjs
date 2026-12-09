@@ -114,6 +114,8 @@ model Order {
   address    String?
   notes      String?
   total      Float
+  cancelledAt  DateTime?
+  cancelReason String?
 
   userId String?
   user   User?   @relation(fields: [userId], references: [id])
