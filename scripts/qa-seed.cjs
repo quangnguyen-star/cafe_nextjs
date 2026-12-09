@@ -59,7 +59,39 @@ async function main() {
       return created.id;
     }
 
+    const customerKey = owner.id;
+    const promoBase = `QA${slugPart.replace(/-/g, "").toUpperCase()}${nonce.toUpperCase()}`;
+    async function promo(suffix) {
+      return prisma.promoCode.create({
+        data: { code: `${promoBase}${suffix}`, type: "PERCENT", value: 10, perCustomerLimit: 1, maxUses: 100 },
+      });
+    }
+    const promoCart = await promo("C");
+    const promoOrder = await promo("O");
+    const promoCancel = await promo("X");
+    const promoOrderRow = await prisma.order.create({
+      data: {
+        type: "pickup",
+        status: "NEW",
+        name: `${tag} promo ${nonce}`,
+        phone: "5550100",
+        subtotal: item.basePrice,
+        discountAmount: Math.round(item.basePrice * 10) / 100,
+        promoCode: promoCancel.code,
+        total: Math.round(item.basePrice * 90) / 100,
+        userId: owner.id,
+        items: { create: [{ itemId: item.id, name: item.name, quantity: 1, price: item.basePrice }] },
+      },
+    });
+    await prisma.promoRedemption.create({
+      data: { promoId: promoCancel.id, orderId: promoOrderRow.id, customerKey },
+    });
+
     const out = {
+      promo_cart_code: promoCart.code,
+      promo_order_code: promoOrder.code,
+      promo_cancel_code: promoCancel.code,
+      promo_cancel_order_id: promoOrderRow.id,
       order_own_new_id: await order(owner, "NEW", "own new"),
       order_own_poll_id: await order(owner, "NEW", "own poll"),
       order_own_cancel_id: await order(owner, "NEW", "own cancel"),

@@ -1,0 +1,752 @@
+{
+ "schema_version": "1.1.0",
+ "run_id": "cn5-24-promo-codes",
+ "_about": "Seed contract: PROMO_CART_CODE, PROMO_ORDER_CODE and PROMO_CANCEL_CODE are 10 percent once-per-customer codes; PROMO_CANCEL_ORDER_ID is a NEW order of the session user that already redeemed PROMO_CANCEL_CODE; ITEM_SLUG is a 4.50 menu item. UI contract assumed from CN5-26/27: cart field label 'Promo code', button 'Apply', testids cart-total, cart-discount, promo-error; orders testids order-discount-<id>, order-total-<id> (all verified on main); admin form (CN5-27, verified on main, app/admin/promos/PromoManager.tsx) labels Code, Type, Amount off ($) / Percent off, Expires, Minimum order ($), Max total uses, Max uses per customer (number; once per customer = 1), button Create promo code, rows promo-row-<id>.",
+ "config": {
+  "base_url": "http://localhost:3000",
+  "parallelism": 1,
+  "video": "fail",
+  "default_timeout_ms": 15000
+ },
+ "namespace": {
+  "run_id": "cn5-24-promo-codes",
+  "email": "qa+cn5-24-promo-codes@gomu.ai",
+  "tag": "QA RUN cn5-24-promo-codes"
+ },
+ "_untested": {
+  "AC-3.expired-used-up-min": "expired, used-up and below-minimum messages need seeded variants; the wrong-code and already-used refusals are covered"
+ },
+ "scenarios": [
+  {
+   "name": "Admin creates a fixed-amount promo code with limits and finds it in the list",
+   "tags": [
+    "CN5-27",
+    "AC-1",
+    "AC-1.1",
+    "AC-1.2"
+   ],
+   "session": "admin",
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the promo admin page",
+     "url": "/admin/promos"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "enter the code",
+     "target": {
+      "by": "label",
+      "name": "Code",
+      "exact": true
+     },
+     "value": "QA{{run_id}}"
+    },
+    {
+     "kind": "action",
+     "op": "select",
+     "intent": "choose fixed amount",
+     "target": {
+      "by": "label",
+      "name": "Type",
+      "exact": true
+     },
+     "value": "FIXED"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "enter the amount off",
+     "target": {
+      "by": "label",
+      "name": "Amount off ($)",
+      "exact": true
+     },
+     "value": "2"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "set the expiry",
+     "target": {
+      "by": "label",
+      "name": "Expires",
+      "exact": true
+     },
+     "value": "2099-12-31T23:59"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "set the minimum order",
+     "target": {
+      "by": "label",
+      "name": "Minimum order ($)",
+      "exact": true
+     },
+     "value": "10"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "set the total use limit",
+     "target": {
+      "by": "label",
+      "name": "Max total uses",
+      "exact": true
+     },
+     "value": "5"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "limit to once per customer",
+     "target": {
+      "by": "label",
+      "name": "Max uses per customer",
+      "exact": true
+     },
+     "value": "1"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "create the code",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Create promo code",
+      "exact": true
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the new code is listed",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "QA{{run_id}}"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "read the promo list",
+     "method": "GET",
+     "api_path": "/api/admin/promos",
+     "capture": {
+      "promos": "$"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "transform",
+     "intent": "pick our code's row",
+     "from_capture": "promos",
+     "expr": "[.[] | select(.code == (\"{{run_id}}\" | ascii_upcase | \"QA\" + .))][0]",
+     "capture": {
+      "pid": "$.id",
+      "ptype": "$.type",
+      "pmax": "$.maxUses",
+      "pper": "$.perCustomerLimit",
+      "pmin": "$.minOrderAmount"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "our row is in the table",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "promo-row-{{pid}}"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "stored as fixed amount",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "ptype",
+      "value": "FIXED"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "max total uses stored",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "pmax",
+      "value": "5"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "once per customer stored",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "pper",
+      "value": "1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Customer applies a valid code in the cart and sees the discounted total",
+   "tags": [
+    "CN5-26",
+    "AC-2"
+   ],
+   "session": true,
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the seeded menu item",
+     "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "add it to the cart",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Add to Cart"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the cart",
+     "url": "/cart"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the undiscounted cart total is shown",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "cart-total"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "type the promo code",
+     "target": {
+      "by": "label",
+      "name": "Promo code"
+     },
+     "value": "{{secret:QA_SEED_PROMO_CART_CODE}}"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the discount line shows",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "cart-discount"
+      }
+     }
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "apply the code",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Apply",
+      "exact": true
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the total drops by 10 percent",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Total: $4.05"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "the server prices the same cart the same way",
+     "method": "POST",
+     "api_path": "/api/promo/validate",
+     "body": {
+      "code": "{{secret:QA_SEED_PROMO_CART_CODE}}",
+      "subtotal": 4.5
+     },
+     "capture": {
+      "tot": "$.total",
+      "disc": "$.discount"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "API total matches",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "tot",
+      "value": "4.05"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "API discount matches",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "disc",
+      "value": "0.45"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Customer applying a wrong code sees a clear message",
+   "tags": [
+    "CN5-26",
+    "AC-3"
+   ],
+   "session": true,
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the seeded menu item",
+     "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "add it to the cart",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Add to Cart"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the cart",
+     "url": "/cart"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "type the promo code",
+     "target": {
+      "by": "label",
+      "name": "Promo code"
+     },
+     "value": "NOPE{{run_id}}"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the inline error is shown",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "promo-error"
+      }
+     }
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "apply the code",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Apply",
+      "exact": true
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the inline message says the code is not valid",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "This promo code isn't valid."
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the total is not discounted",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Total: $4.50"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "the API refuses the same code",
+     "method": "POST",
+     "api_path": "/api/promo/validate",
+     "body": {
+      "code": "NOPE{{run_id}}",
+      "subtotal": 4.5
+     },
+     "status": 400,
+     "capture": {
+      "reason": "$.reason"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the reason is NOT_FOUND",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "reason",
+      "value": "NOT_FOUND"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Customer places an order with a code and is charged the discounted total",
+   "tags": [
+    "CN5-25",
+    "CN5-26",
+    "AC-5",
+    "AC-6"
+   ],
+   "session": true,
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the seeded menu item",
+     "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "add it to the cart",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Add to Cart"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the cart",
+     "url": "/cart"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "fill the order name, tagged with our run",
+     "target": {
+      "by": "role",
+      "role": "textbox",
+      "nth": 0
+     },
+     "value": "QA RUN {{run_id}} promo order"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "fill the phone",
+     "target": {
+      "by": "role",
+      "role": "textbox",
+      "nth": 1
+     },
+     "value": "5550100"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "type the promo code",
+     "target": {
+      "by": "label",
+      "name": "Promo code"
+     },
+     "value": "{{secret:QA_SEED_PROMO_ORDER_CODE}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "apply the code",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Apply",
+      "exact": true
+     }
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "place the order",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Place Order (Pay on pickup)"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "order confirmation is shown",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Order placed successfully!"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "read the newest of the session user's orders",
+     "method": "GET",
+     "api_path": "/api/orders",
+     "capture": {
+      "oid": "$[0].id",
+      "oname": "$[0].name",
+      "odisc": "$[0].discountAmount",
+      "ototal": "$[0].total",
+      "ocode": "$[0].promoCode"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "discountAmount is stored",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "odisc",
+      "value": "0.45"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "total is the discounted total",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "ototal",
+      "value": "4.05"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open My Orders",
+     "url": "/orders"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the order page shows the discount line",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "order-discount-{{oid}}"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "read the placed order back by id",
+     "method": "GET",
+     "api_path": "/api/orders/{{oid}}",
+     "capture": {
+      "fin_total": "$.total",
+      "fin_disc": "$.discountAmount"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the order is charged the discounted total",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "fin_total",
+      "value": "4.05"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Customer cancels a promo order and can use the once-per-customer code again",
+   "tags": [
+    "CN5-25",
+    "CN5-26",
+    "AC-4"
+   ],
+   "session": true,
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open My Orders",
+     "url": "/orders"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "cancel the promo order",
+     "target": {
+      "by": "testid",
+      "name": "order-cancel-{{secret:QA_SEED_PROMO_CANCEL_ORDER_ID}}"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "confirm",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Yes, cancel order"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "cancellation toast appears",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Order cancelled."
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the seeded menu item",
+     "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "add it to the cart",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Add to Cart"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the cart",
+     "url": "/cart"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "type the promo code",
+     "target": {
+      "by": "label",
+      "name": "Promo code"
+     },
+     "value": "{{secret:QA_SEED_PROMO_CANCEL_CODE}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "apply the code",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Apply",
+      "exact": true
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the code applies again",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Total: $4.05"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "the API accepts the code again",
+     "method": "POST",
+     "api_path": "/api/promo/validate",
+     "body": {
+      "code": "{{secret:QA_SEED_PROMO_CANCEL_CODE}}",
+      "subtotal": 4.5
+     },
+     "capture": {
+      "r2": "$.total"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "discounted total returned",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "r2",
+      "value": "4.05"
+     }
+    }
+   ]
+  }
+ ]
+}
