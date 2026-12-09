@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { customerKeyFor, validatePromo } from "@/lib/promo";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
     address,
     notes,
     items,
+    promoCode,
   }: {
     type: string;
     name: string;
@@ -38,6 +40,7 @@ export async function POST(request: Request) {
     email?: string;
     address?: string;
     notes?: string;
+    promoCode?: string;
     items: {
       itemId: string;
       name: string;
@@ -54,31 +57,69 @@ export async function POST(request: Request) {
     );
   }
 
-  const total = items.reduce((sum, i) => sum + i.price, 0);
+  const subtotal = items.reduce((sum, i) => sum + i.price, 0);
+  const wantsPromo = typeof promoCode === "string" && promoCode.trim() !== "";
 
-  const order = await prisma.order.create({
-    data: {
-      type,
-      status: "NEW",
-      name,
-      phone,
-      email,
-      address,
-      notes,
-      total,
-      userId: userId ?? null,
-      items: {
-        create: items.map((i) => ({
-          itemId: i.itemId,
-          name: i.name,
-          quantity: i.quantity,
-          price: i.price,
-          notes: i.notes,
-        })),
+  const itemsData = items.map((i) => ({
+    itemId: i.itemId,
+    name: i.name,
+    quantity: i.quantity,
+    price: i.price,
+    notes: i.notes,
+  }));
+
+  if (!wantsPromo) {
+    const order = await prisma.order.create({
+      data: {
+        type,
+        status: "NEW",
+        name,
+        phone,
+        email,
+        address,
+        notes,
+        total: subtotal,
+        userId: userId ?? null,
+        items: { create: itemsData },
       },
-    },
-    include: { items: true },
+      include: { items: true },
+    });
+    return NextResponse.json(order, { status: 201 });
+  }
+
+  const customerKey = customerKeyFor(userId, phone);
+  const outcome = await prisma.$transaction(async (tx) => {
+    const result = await validatePromo(promoCode as string, subtotal, customerKey, tx);
+    if (!result.ok) return result;
+    const order = await tx.order.create({
+      data: {
+        type,
+        status: "NEW",
+        name,
+        phone,
+        email,
+        address,
+        notes,
+        subtotal,
+        discountAmount: result.discount,
+        promoCode: result.promo.code,
+        total: result.total,
+        userId: userId ?? null,
+        items: { create: itemsData },
+      },
+      include: { items: true },
+    });
+    await tx.promoRedemption.create({
+      data: { promoId: result.promo.id, orderId: order.id, customerKey },
+    });
+    return { ok: true as const, order };
   });
 
-  return NextResponse.json(order, { status: 201 });
+  if (!outcome.ok) {
+    return NextResponse.json(
+      { error: outcome.message, reason: outcome.reason },
+      { status: 400 }
+    );
+  }
+  return NextResponse.json(outcome.order, { status: 201 });
 }
