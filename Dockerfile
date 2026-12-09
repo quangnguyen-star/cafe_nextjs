@@ -11,7 +11,7 @@ RUN --mount=type=secret,id=npmrc,required=false npm_config_userconfig=/run/secre
 
 FROM node:20-alpine AS build
 WORKDIR /app
-RUN corepack enable
+RUN apk add --no-cache openssl && corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -30,13 +30,16 @@ RUN mkdir /out && if [ -d .next/standalone ]; then \
       && for f in next.config.js next.config.mjs next.config.cjs next.config.ts; do \
            if [ -f "$f" ]; then cp "$f" /out/; fi; done; \
     fi \
-    && if [ -d public ]; then cp -a public /out/public; fi
+    && if [ -d public ]; then cp -a public /out/public; fi \
+    && cp -a prisma /out/prisma
 
 FROM node:20-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# Prisma's query engine loads libssl at runtime; the bare Alpine image has none.
+RUN apk add --no-cache openssl
 RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /out ./
 USER app
 EXPOSE 3000
-CMD ["sh", "-c", "node_modules/.bin/prisma db push --skip-generate; if [ -f .fleet-standalone ]; then exec node server.js; else exec node_modules/.bin/next start -H 0.0.0.0 -p \"$PORT\"; fi"]
+CMD ["sh", "-c", "if [ -z \"$NEXTAUTH_SECRET\" ]; then [ -s /tmp/.nextauth-secret ] || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \\n' > /tmp/.nextauth-secret; export NEXTAUTH_SECRET=$(cat /tmp/.nextauth-secret); fi; node_modules/.bin/prisma db push --skip-generate; if [ -f .fleet-standalone ]; then exec node server.js; else exec node_modules/.bin/next start -H 0.0.0.0 -p \"$PORT\"; fi"]

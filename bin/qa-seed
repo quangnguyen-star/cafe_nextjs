@@ -20,6 +20,7 @@ set -euo pipefail
 seed_data() {
   cd "$(dirname "$0")/.."
   if [ -n "$(docker compose ps --status running -q app 2>/dev/null || true)" ]; then
+    docker compose exec -T app node_modules/.bin/prisma db push --skip-generate >&2
     docker compose exec -T app node - "$QA_RUN_ID" "${QA_LOGIN_EMAIL:-}" < scripts/qa-seed.cjs
   else
     node - "$QA_RUN_ID" "${QA_LOGIN_EMAIL:-}" < scripts/qa-seed.cjs

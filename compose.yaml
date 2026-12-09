@@ -24,10 +24,10 @@ services:
       # the app's public hostname / origin
       FLEET_APP_HOST:
       FLEET_APP_URL:
-      # the workspace's shared services, from the fleet
-      DATABASE_URL: ${DATABASE_URL:-file:/tmp/cafe.db}
+      # the app is SQLite: one fixed file for the server, db push, qa-mint and qa-seed (not the fleet's Postgres URL)
+      DATABASE_URL: file:/tmp/cafe.db
       NEXTAUTH_SECRET:
-      NEXTAUTH_URL:
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:${PORT:-3000}}
       PGHOST:
       PGPORT:
       PGUSER:

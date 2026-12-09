@@ -45,6 +45,7 @@ mint_session() {
   # The script goes in on stdin, so it need not be in the app's image; the role is an argument because an env
   # var does not reach a container.
   if [ -n "$(docker compose ps --status running -q app 2>/dev/null || true)" ]; then
+    docker compose exec -T app node_modules/.bin/prisma db push --skip-generate >&2
     docker compose exec -T app node - "$QA_LOGIN_EMAIL" "${QA_LOGIN_ROLE:-}" < scripts/qa-mint.cjs
   else
     node - "$QA_LOGIN_EMAIL" "${QA_LOGIN_ROLE:-}" < scripts/qa-mint.cjs
@@ -99,7 +100,13 @@ url = urlsplit(base)
 origin = f"{url.scheme}://{url.netloc}"
 value = os.environ["QA_SESSION_VALUE"]
 if kind == "cookie":
-    state = {"cookies": [{"name": name, "value": value, "url": origin + "/", "httpOnly": True}], "origins": []}
+    names = [name]
+    # The server names the cookie by its own NEXTAUTH_URL, which behind a proxy may differ from the URL QA
+    # reaches it by, so over https the cookie goes under both names.
+    if url.scheme == "https":
+        names = sorted({name, name.removeprefix("__Secure-"), "__Secure-" + name.removeprefix("__Secure-")})
+    cookies = [{"name": n, "value": value, "url": origin + "/", "httpOnly": True} for n in names]
+    state = {"cookies": cookies, "origins": []}
 else:
     state = {"cookies": [], "origins": [{"origin": origin, "localStorage": [{"name": name, "value": value}]}]}
 sys.stdout.write(json.dumps(state) + "\n")
