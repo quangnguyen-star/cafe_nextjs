@@ -1,0 +1,454 @@
+{
+  "schema_version": "1.1.0",
+  "run_id": "cn5-11-fix-9-ui-ux-problems-text-contrast-below-wcag-aa",
+  "_about": "Seed contract: QA_SEED_CMD prints ITEM_SLUG, the slug of an active menu item. Keyboard scenario assumes the focus order logo, Home, Menu, Offers, About, Contact, Cart, then the hero Order Now button; no colour or pixel assertions.",
+  "config": {
+    "base_url": "http://localhost:3000",
+    "parallelism": 1,
+    "video": "fail",
+    "default_timeout_ms": 15000
+  },
+  "namespace": {
+    "run_id": "cn5-11-fix-9-ui-ux-problems",
+    "email": "qa+cn5-11-fix-9-ui-ux-problems@gomu.ai",
+    "tag": "QA RUN cn5-11-fix-9-ui-ux-problems"
+  },
+  "scenarios": [
+    {
+      "name": "A visitor opens the menu and an item's detail page loads without an error",
+      "tags": [
+        "CN5-19",
+        "AC-1",
+        "item-detail"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the menu",
+          "url": "/menu"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the menu route is shown",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/menu"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the seeded item's detail page",
+          "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the detail route is shown",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the item heading is present",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "heading",
+              "name": "item",
+              "nth": 0,
+              "exact": false
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the item can be added to the cart",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "button",
+              "name": "Add to Cart"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "no not-found state is shown",
+          "expected": {
+            "kind": "hidden",
+            "target": {
+              "by": "text",
+              "name": "This page could not be found"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the server serves the seeded item's detail page",
+          "method": "GET",
+          "api_path": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+        }
+      ]
+    },
+    {
+      "name": "A visitor's cart shows the line and total of an item added from the menu",
+      "tags": [
+        "CN5-20",
+        "AC-2",
+        "cart"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the seeded item's detail page",
+          "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the add button is ready",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "button",
+              "name": "Add to Cart"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "action",
+          "op": "click",
+          "intent": "add the item to the cart",
+          "target": {
+            "by": "role",
+            "role": "button",
+            "name": "Add to Cart"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the cart",
+          "url": "/cart"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the cart heading is shown",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "heading",
+              "name": "Your Cart",
+              "exact": true
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the cart line shows its line total",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "Line total"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the cart total is shown",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "Total:"
+            }
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the checkout form is shown",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "button",
+              "name": "Place Order"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "reload the cart page",
+          "url": "/cart"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the stored line survives the reload",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "button",
+              "name": "Remove"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the stored line total survives the reload",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "text",
+              "name": "Line total"
+            }
+          }
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the server still serves the item that was added",
+          "method": "GET",
+          "api_path": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "after the reload the cart line shows the seeded item by name",
+          "expected": {
+            "kind": "text_present",
+            "text": "QA RUN {{run_id}} item"
+          },
+          "timeout_ms": 15000
+        }
+      ]
+    },
+    {
+      "name": "Keyboard Tab on the home page reaches the main navigation links and they stay operable",
+      "tags": [
+        "CN5-14",
+        "AC-3",
+        "keyboard"
+      ],
+      "steps": [
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "open the home page",
+          "url": "/"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the main navigation is shown",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "link",
+              "name": "Offers"
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab to the logo",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab to Home",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab to Menu",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab to Offers",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "activate the focused navigation link",
+          "key": "Enter"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the destination heading is shown",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "heading",
+              "name": "Special Offers",
+              "exact": true
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the destination route is served",
+          "method": "GET",
+          "api_path": "/offers"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the keyboard reached and operated the Offers link",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/offers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Keyboard Tab on the home page reaches the primary button and it stays operable",
+      "tags": [
+        "CN5-14",
+        "AC-3",
+        "keyboard"
+      ],
+      "steps": [
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the keyboard reached and operated the Offers link",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/offers"
+          }
+        },
+        {
+          "kind": "action",
+          "op": "navigate",
+          "intent": "back to the home page",
+          "url": "/"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab 1",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab 2",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab 3",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab 4",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab 5",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab 6",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab 7",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "Tab 8",
+          "key": "Tab"
+        },
+        {
+          "kind": "action",
+          "op": "press",
+          "intent": "activate the focused primary button",
+          "key": "Enter"
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the keyboard reached and operated Order Now",
+          "expected": {
+            "kind": "url_contains",
+            "url": "/menu"
+          }
+        },
+        {
+          "kind": "assert",
+          "op": "assert",
+          "intent": "the destination heading is shown",
+          "expected": {
+            "kind": "visible",
+            "target": {
+              "by": "role",
+              "role": "heading",
+              "name": "Menu",
+              "exact": true
+            }
+          },
+          "timeout_ms": 15000
+        },
+        {
+          "kind": "action",
+          "op": "api",
+          "intent": "the destination route is served",
+          "method": "GET",
+          "api_path": "/menu"
+        }
+      ]
+    }
+  ]
+}
