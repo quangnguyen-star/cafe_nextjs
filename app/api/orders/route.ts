@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { customerKeyFor, validatePromo } from "@/lib/promo";
+import { redeemPoints } from "@/lib/loyalty";
+import { customerKeyFor, round2, validatePromo } from "@/lib/promo";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
     notes,
     items,
     promoCode,
+    redeemPoints: pointsToRedeem,
   }: {
     type: string;
     name: string;
@@ -41,6 +43,7 @@ export async function POST(request: Request) {
     address?: string;
     notes?: string;
     promoCode?: string;
+    redeemPoints?: number;
     items: {
       itemId: string;
       name: string;
@@ -60,6 +63,18 @@ export async function POST(request: Request) {
   const subtotal = items.reduce((sum, i) => sum + i.price, 0);
   const wantsPromo = typeof promoCode === "string" && promoCode.trim() !== "";
 
+  const wantsPoints = pointsToRedeem !== undefined && pointsToRedeem !== null;
+
+  if (wantsPoints && wantsPromo) {
+    return NextResponse.json(
+      {
+        error: "Promo codes and points can't be combined on one order.",
+        reason: "PROMO_AND_POINTS",
+      },
+      { status: 400 }
+    );
+  }
+
   const itemsData = items.map((i) => ({
     itemId: i.itemId,
     name: i.name,
@@ -68,7 +83,7 @@ export async function POST(request: Request) {
     notes: i.notes,
   }));
 
-  if (!wantsPromo) {
+  if (!wantsPromo && !wantsPoints) {
     const order = await prisma.order.create({
       data: {
         type,
@@ -85,6 +100,48 @@ export async function POST(request: Request) {
       include: { items: true },
     });
     return NextResponse.json(order, { status: 201 });
+  }
+
+  if (wantsPoints) {
+    const outcome = await prisma.$transaction(async (tx) => {
+      const result = await redeemPoints(tx, userId, pointsToRedeem as number, subtotal);
+      if (!result.ok) return result;
+      const order = await tx.order.create({
+        data: {
+          type,
+          status: "NEW",
+          name,
+          phone,
+          email,
+          address,
+          notes,
+          subtotal,
+          discountAmount: result.discount,
+          pointsRedeemed: pointsToRedeem as number,
+          total: Math.max(0, round2(subtotal - result.discount)),
+          userId: userId ?? null,
+          items: { create: itemsData },
+        },
+        include: { items: true },
+      });
+      await tx.loyaltyTransaction.create({
+        data: {
+          userId: userId as string,
+          orderId: order.id,
+          type: "REDEEM",
+          points: -(pointsToRedeem as number),
+        },
+      });
+      return { ok: true as const, order };
+    });
+
+    if (!outcome.ok) {
+      return NextResponse.json(
+        { error: outcome.message, reason: outcome.reason },
+        { status: 400 }
+      );
+    }
+    return NextResponse.json(outcome.order, { status: 201 });
   }
 
   const customerKey = customerKeyFor(userId, phone);

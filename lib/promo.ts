@@ -17,7 +17,7 @@ type Client = Prisma.TransactionClient | typeof prisma;
 
 const NOT_VALID = "This promo code isn't valid.";
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export function customerKeyFor(userId?: string | null, phone?: string | null) {
   if (userId) return userId;

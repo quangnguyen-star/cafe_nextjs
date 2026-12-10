@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { creditEarned, refundRedeemed } from "@/lib/loyalty";
 import { ORDER_STATUSES, type OrderStatus } from "@/types/order";
 
 type Params = { params: Promise<{ id: string }> | { id: string } };
@@ -65,16 +66,21 @@ export async function PATCH(request: Request, { params }: Params) {
       cancelReason: reason,
     };
 
-    const result = user.isAdmin
-      ? await prisma.order.updateMany({
-          where: { id, status: { notIn: ["COMPLETED", "CANCELLED"] } },
-          data,
-        })
-      : await prisma.order.updateMany({
-          where: { id, userId: user.id, status: "NEW" },
-          data,
-        });
-    if (result.count === 0) return notCancellable();
+    const cancelled = await prisma.$transaction(async (tx) => {
+      const result = user.isAdmin
+        ? await tx.order.updateMany({
+            where: { id, status: { notIn: ["COMPLETED", "CANCELLED"] } },
+            data,
+          })
+        : await tx.order.updateMany({
+            where: { id, userId: user.id, status: "NEW" },
+            data,
+          });
+      if (result.count === 0) return false;
+      await refundRedeemed(tx, existing);
+      return true;
+    });
+    if (!cancelled) return notCancellable();
   } else if (typeof body.status === "string") {
     if (!user.isAdmin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -83,15 +89,32 @@ export async function PATCH(request: Request, { params }: Params) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
     if (body.status === "CANCELLED") {
-      const result = await prisma.order.updateMany({
-        where: { id, status: { notIn: ["COMPLETED", "CANCELLED"] } },
-        data: {
-          status: "CANCELLED",
-          cancelledAt: new Date(),
-          cancelReason: body.reason?.trim() || null,
-        },
+      const cancelled = await prisma.$transaction(async (tx) => {
+        const result = await tx.order.updateMany({
+          where: { id, status: { notIn: ["COMPLETED", "CANCELLED"] } },
+          data: {
+            status: "CANCELLED",
+            cancelledAt: new Date(),
+            cancelReason: body.reason?.trim() || null,
+          },
+        });
+        if (result.count === 0) return false;
+        await refundRedeemed(tx, existing);
+        return true;
       });
-      if (result.count === 0) return notCancellable();
+      if (!cancelled) return notCancellable();
+    } else if (body.status === "COMPLETED") {
+      await prisma.$transaction(async (tx) => {
+        const result = await tx.order.updateMany({
+          where: { id, status: { notIn: ["COMPLETED", "CANCELLED"] } },
+          data: { status: "COMPLETED" },
+        });
+        if (result.count === 1) {
+          await creditEarned(tx, existing);
+        } else if (existing.status === "CANCELLED") {
+          await tx.order.update({ where: { id }, data: { status: "COMPLETED" } });
+        }
+      });
     } else {
       await prisma.order.update({ where: { id }, data: { status: body.status } });
     }

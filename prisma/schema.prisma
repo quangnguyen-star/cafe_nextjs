@@ -17,6 +17,7 @@ model User {
   image         String?
   role          String    @default("CUSTOMER")
   passwordHash  String?
+  loyaltyPoints Int       @default(0)
 
   accounts      Account[]
   sessions      Session[]
@@ -120,6 +121,8 @@ model Order {
   promoCode      String?
   cancelledAt  DateTime?
   cancelReason String?
+  pointsRedeemed Int @default(0)
+  pointsEarned   Int @default(0)
 
   userId String?
   user   User?   @relation(fields: [userId], references: [id])
@@ -175,4 +178,27 @@ model PromoRedemption {
 
   @@index([promoId])
   @@index([customerKey])
+}
+
+model LoyaltyConfig {
+  id              String  @id @default("default")
+  enabled         Boolean @default(true)
+  // Points earned per $1 of order total
+  earnRate        Float   @default(1)
+  // Dollar value of one point
+  pointValue      Float   @default(0.1)
+  minRedeemPoints Int     @default(100)
+}
+
+model LoyaltyTransaction {
+  id        String   @id @default(cuid())
+  userId    String
+  orderId   String?
+  // "EARN" | "REDEEM" | "REFUND"
+  type      String
+  // Signed: negative for REDEEM
+  points    Int
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
