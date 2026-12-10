@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LoyaltyBadge } from "@/components/loyalty/LoyaltyBadge";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -60,6 +61,7 @@ export function Header() {
               </Link>
             );
           })}
+          <LoyaltyBadge signedIn={signedIn} />
           <Link
             href="/cart"
             className="rounded-full border px-4 py-1 text-sm hover:bg-slate-100"

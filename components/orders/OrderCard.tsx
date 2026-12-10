@@ -25,6 +25,8 @@ export type OrderDto = {
   subtotal?: number | null;
   discountAmount?: number | null;
   promoCode?: string | null;
+  pointsEarned?: number | null;
+  pointsRedeemed?: number | null;
   createdAt: string;
 };
 
@@ -127,7 +129,11 @@ export function OrderCard({
             className="flex justify-between text-success"
             data-testid={`order-discount-${order.id}`}
           >
-            <span>Discount{order.promoCode ? ` (${order.promoCode})` : ""}</span>
+            <span>
+              {(order.pointsRedeemed ?? 0) > 0
+                ? "Points discount"
+                : `Discount${order.promoCode ? ` (${order.promoCode})` : ""}`}
+            </span>
             <span>-${order.discountAmount.toFixed(2)}</span>
           </div>
         </div>
@@ -140,6 +146,17 @@ export function OrderCard({
         <span>Total</span>
         <span>${order.total.toFixed(2)}</span>
       </div>
+
+      {(order.pointsEarned ?? 0) > 0 && (
+        <p className="text-success" data-testid={`order-points-earned-${order.id}`}>
+          +{order.pointsEarned} points earned
+        </p>
+      )}
+      {(order.pointsRedeemed ?? 0) > 0 && (
+        <p className="text-muted-foreground" data-testid={`order-points-used-${order.id}`}>
+          {order.pointsRedeemed} points used
+        </p>
+      )}
 
       {message && (
         <p role="alert" className="text-red-700" data-testid={`order-error-${order.id}`}>

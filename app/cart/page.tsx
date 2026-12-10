@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import useCartStorage from "../hooks/cartStorage/useCartStorage";
 import { toast, ToastContainer } from 'react-toastify';
+import { useLoyalty } from "@/components/loyalty/useLoyalty";
 import { CartItemType, CartStorageType } from "@/types/hook/cartStorage/cartStorage";
 
 type PromoResult = {
@@ -13,6 +14,10 @@ type PromoResult = {
   subtotal: number;
   total: number;
 };
+
+function round2(n: number) {
+  return Math.round(n * 100) / 100;
+}
 
 export default function CartPage() {
   const { getCart, removeItem, clearCartStorage } = useCartStorage();
@@ -91,6 +96,7 @@ export default function CartPage() {
       return;
     }
     setPromoError(null);
+    setPointsInput("");
     if (code === promoCode) {
       validatePromo(code, subtotal);
     } else {
@@ -106,8 +112,49 @@ export default function CartPage() {
     setPromoInput("");
   }
 
+  const { loading: loyaltyLoading, info: loyalty } = useLoyalty(signedIn, orderId);
+  const [pointsInput, setPointsInput] = useState("");
+  const loyaltyActive = signedIn && Boolean(loyalty?.enabled);
+  const pointValue = loyalty?.pointValue ?? 0;
+  const minPoints = loyalty?.minRedeemPoints ?? 0;
+  const balance = loyalty?.balance ?? 0;
+  const maxPoints =
+    pointValue > 0
+      ? Math.min(balance, Math.floor(round2(subtotal) / pointValue + 1e-9))
+      : 0;
+  const promoApplied = Boolean(promoCode);
+  const pointsBlockedReason =
+    promoApplied
+      ? "Points can't be combined with a promo code. Remove the code to use points."
+      : balance < minPoints
+        ? `You need at least ${minPoints} points to redeem. You have ${balance}.`
+        : maxPoints < minPoints
+          ? `Your order is too small to redeem the minimum of ${minPoints} points.`
+          : null;
+  const pointsDisabled = pointsBlockedReason !== null;
+  const parsedPoints = pointsInput === "" ? 0 : parseInt(pointsInput, 10);
+  const pointsToUse = pointsDisabled || !Number.isFinite(parsedPoints) ? 0 : parsedPoints;
+  const pointsBelowMin = pointsToUse > 0 && pointsToUse < minPoints;
+  const pointsDiscount = pointsToUse > 0 ? round2(pointsToUse * pointValue) : 0;
+
+  function changePoints(raw: string) {
+    const digits = raw.replace(/\D/g, "");
+    if (digits === "") {
+      setPointsInput("");
+      return;
+    }
+    setPointsInput(String(Math.min(parseInt(digits, 10), maxPoints)));
+  }
+
+  useEffect(() => {
+    if (promoApplied) setPointsInput("");
+  }, [promoApplied]);
+
   const discount = promoResult ? promoResult.discount : 0;
-  const displayTotal = promoResult ? promoResult.total : subtotal;
+  const displayTotal = promoResult
+    ? promoResult.total
+    : round2(Math.max(0, subtotal - pointsDiscount));
+  const pointsPending = signedIn && loyaltyLoading;
 
   async function handleCheckout(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -128,6 +175,7 @@ export default function CartPage() {
       setError("Your cart is empty.");
       return;
     }
+    if (pointsPending || pointsBelowMin) return;
 
     setLoading(true);
     const res = await fetch("/api/orders", {
@@ -141,6 +189,7 @@ export default function CartPage() {
         address: type === "delivery" ? address : undefined,
         notes,
         promoCode: promoResult ? promoResult.code : undefined,
+        redeemPoints: pointsToUse > 0 ? pointsToUse : undefined,
         items: items.map((i) => ({
           itemId: i.itemId,
           name: i.name,
@@ -162,6 +211,7 @@ export default function CartPage() {
     setOrderId(data.id);
     form.reset();
     removePromo();
+    setPointsInput("");
     clearCartStorage();
     return toast.success('order submitted');
   }
@@ -338,6 +388,62 @@ export default function CartPage() {
               )}
             </div>
 
+            {!signedIn && (
+              <p className="text-xs text-muted-foreground" data-testid="cart-signin-hint">
+                <Link href="/auth/signin?callbackUrl=/cart" className="underline font-medium">
+                  Sign in
+                </Link>{" "}
+                to earn points on this order.
+              </p>
+            )}
+
+            {loyaltyActive && (
+              <div className="space-y-1">
+                <label htmlFor="use-points">
+                  Use points (balance: {balance})
+                </label>
+                <input
+                  id="use-points"
+                  name="points"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={pointsInput}
+                  onChange={(e) => changePoints(e.target.value)}
+                  disabled={pointsDisabled}
+                  autoComplete="off"
+                  aria-describedby="points-note"
+                  className="w-full border rounded-lg px-3 py-2 text-sm disabled:opacity-60"
+                />
+                <p
+                  id="points-note"
+                  className="text-xs text-muted-foreground"
+                  data-testid="points-note"
+                >
+                  {pointsBlockedReason ??
+                    `Minimum ${minPoints} points, up to ${maxPoints} on this order. Each point is worth $${pointValue.toFixed(2)}.`}
+                </p>
+                {pointsBelowMin && (
+                  <p role="alert" className="text-xs text-destructive" data-testid="points-error">
+                    Redeem at least {minPoints} points.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {pointsDiscount > 0 && !promoResult && (
+              <div className="space-y-1" data-testid="cart-points-discount">
+                <p className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span>${subtotal.toFixed(2)}</span>
+                </p>
+                <p className="flex justify-between text-success">
+                  <span>Points discount ({pointsToUse} points)</span>
+                  <span>-${pointsDiscount.toFixed(2)}</span>
+                </p>
+              </div>
+            )}
+
             {promoResult && (
               <div className="space-y-1" data-testid="cart-discount">
                 <p className="flex justify-between">
@@ -357,7 +463,7 @@ export default function CartPage() {
               </p>
               <button
                 type="submit"
-                disabled={loading || items.length === 0}
+                disabled={loading || items.length === 0 || pointsPending || pointsBelowMin}
                 className="rounded-full bg-primary text-white px-5 py-2 text-sm font-medium hover:bg-primary-hover disabled:opacity-60"
               >
                 {loading ? "Placing order..." : "Place Order (Pay on pickup)"}
