@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "react-toastify";
 
 const STATUSES = [
   "NEW",
@@ -48,7 +48,6 @@ export default function OrderControls({
 
   return (
     <div className="flex flex-wrap items-center gap-2 pt-2">
-      <ToastContainer />
       <label htmlFor={`status-${id}`} className="text-xs text-slate-500">
         Status
       </label>

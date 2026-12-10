@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import OrderControls from "./OrderControls";
+import OrderToasts from "./OrderToasts";
 
 function discountOf(order: object): number {
   return (order as { discountAmount?: number | null }).discountAmount ?? 0;
@@ -14,6 +15,7 @@ export default async function AdminOrdersPage() {
 
   return (
     <div className="space-y-4">
+      <OrderToasts />
       <h2 className="text-lg font-semibold">Recent Orders</h2>
       {orders.length === 0 ? (
         <p className="text-sm text-slate-600">No orders yet.</p>

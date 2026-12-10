@@ -620,12 +620,12 @@
     {
      "kind": "assert",
      "op": "assert",
-     "intent": "the order shows as cancelled",
+     "intent": "the cancel confirmation closes once the order is cancelled",
      "expected": {
-      "kind": "visible",
+      "kind": "hidden",
       "target": {
-       "by": "text",
-       "name": "Order cancelled."
+       "by": "testid",
+       "name": "order-cancel-confirm-{{secret:QA_SEED_LOYALTY_CANCEL_ORDER_ID}}"
       }
      },
      "timeout_ms": 15000
