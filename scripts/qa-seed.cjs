@@ -87,7 +87,51 @@ async function main() {
       data: { promoId: promoCancel.id, orderId: promoOrderRow.id, customerKey },
     });
 
+    // Loyalty fields (CN5-31) may not exist in an older schema; the loyalty keys are then left out of the output.
+    const loyalty = {};
+    try {
+      await prisma.user.update({ where: { id: owner.id }, data: { loyaltyPoints: 500 } });
+      const earnOrder = await order(owner, "NEW", "loyalty earn");
+      const cancelOrder = await prisma.order.create({
+        data: {
+          type: "pickup",
+          status: "NEW",
+          name: `${tag} loyalty cancel ${nonce}`,
+          phone: "5550100",
+          subtotal: item.basePrice,
+          discountAmount: 2,
+          pointsRedeemed: 200,
+          total: Math.round((item.basePrice - 2) * 100) / 100,
+          userId: owner.id,
+          items: { create: [{ itemId: item.id, name: item.name, quantity: 1, price: item.basePrice }] },
+        },
+      });
+      const earnedOrder = await prisma.order.create({
+        data: {
+          type: "pickup",
+          status: "COMPLETED",
+          name: `${tag} loyalty earned ${nonce}`,
+          phone: "5550100",
+          total: item.basePrice,
+          pointsEarned: Math.floor(item.basePrice),
+          userId: owner.id,
+          items: { create: [{ itemId: item.id, name: item.name, quantity: 1, price: item.basePrice }] },
+        },
+      });
+      await prisma.loyaltyTransaction.create({
+        data: { userId: owner.id, orderId: earnedOrder.id, type: "EARN", points: Math.floor(item.basePrice) },
+      });
+      loyalty.loyalty_earned_order_id = earnedOrder.id;
+      loyalty.loyalty_earn_order_id = earnOrder;
+      loyalty.loyalty_cancel_order_id = cancelOrder.id;
+    } catch (err) {
+      console.error("qa-seed: loyalty rows skipped:", err.message);
+    }
+
     const out = {
+      ...loyalty,
+      item_id: item.id,
+      item_name: item.name,
       promo_cart_code: promoCart.code,
       promo_order_code: promoOrder.code,
       promo_cancel_code: promoCancel.code,

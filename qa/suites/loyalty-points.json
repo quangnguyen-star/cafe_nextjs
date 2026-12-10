@@ -1,0 +1,1008 @@
+{
+ "schema_version": "1.1.0",
+ "run_id": "cn5-30-loyalty-points",
+ "_about": "Verified against main (CN5-31/32/33). Seed (scripts/qa-seed.cjs): session user balance 500 at the start, EARN_ORDER (NEW, 4.50), EARNED_ORDER (COMPLETED, 4 points earned), CANCEL_ORDER (NEW, 200 points held), ITEM_ID/NAME/SLUG, PROMO_CART_CODE/PROMO_ORDER_CODE. The admin settings scenario runs first and sets earn rate 1, point value 0.01, minimum 100, which later scenarios rely on (200 points = $2.00; this also proves AC-3.2, since the default point value is 0.10).",
+ "config": {
+  "base_url": "http://localhost:3000",
+  "parallelism": 1,
+  "video": "fail",
+  "default_timeout_ms": 15000
+ },
+ "namespace": {
+  "run_id": "cn5-30-loyalty-points",
+  "email": "qa+cn5-30-loyalty-points@gomu.ai",
+  "tag": "QA RUN cn5-30-loyalty-points"
+ },
+ "scenarios": [
+  {
+   "name": "Admin edits the loyalty settings, sees the preview and the stored values match",
+   "tags": [
+    "CN5-33",
+    "CN5-31",
+    "AC-3",
+    "AC-3.1"
+   ],
+   "session": "admin",
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the loyalty settings page",
+     "url": "/admin/loyalty"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the form is shown",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "loyalty-form"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "set the earn rate",
+     "target": {
+      "by": "label",
+      "name": "Earn rate (points per $1)",
+      "exact": true
+     },
+     "value": "1"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "set the value of one point",
+     "target": {
+      "by": "label",
+      "name": "Point value ($ per point)",
+      "exact": true
+     },
+     "value": "0.01"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "set minimum redeemable points",
+     "target": {
+      "by": "label",
+      "name": "Minimum redeemable points",
+      "exact": true
+     },
+     "value": "100"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the preview shows the value of the minimum",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "100 points = $1.00",
+       "exact": true
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "save the settings",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Save settings",
+      "exact": true
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the save confirmation appears",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Loyalty settings saved",
+       "exact": true
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "read the stored settings back",
+     "method": "GET",
+     "api_path": "/api/admin/loyalty",
+     "capture": {
+      "min_pts": "$.minRedeemPoints",
+      "pt_val": "$.pointValue",
+      "rate": "$.earnRate"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "minimum stored",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "min_pts",
+      "value": "100"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "point value stored",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "pt_val",
+      "value": "0.01"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "earn rate stored",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "rate",
+      "value": "1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Customer sees the points balance, the minimum rule and the points an order earned",
+   "tags": [
+    "CN5-32",
+    "AC-1.2"
+   ],
+   "session": true,
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open My Orders",
+     "url": "/orders"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the loyalty panel is shown",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "loyalty-panel"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the balance is shown",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "loyalty-balance"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the minimum rule is shown",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "loyalty-min-rule"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the header badge shows the points",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "header-points"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the earned order card says how many points it earned",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "order-points-earned-{{secret:QA_SEED_LOYALTY_EARNED_ORDER_ID}}"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "read the loyalty settings the customer sees",
+     "method": "GET",
+     "api_path": "/api/loyalty",
+     "capture": {
+      "minpts": "$.minRedeemPoints"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the minimum redeemable points match the rule shown",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "minpts",
+      "value": "100"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Customer enters points in the cart and sees the discount and new total, then places the order",
+   "tags": [
+    "CN5-32",
+    "CN5-31",
+    "AC-2",
+    "AC-2.1",
+    "AC-3.2"
+   ],
+   "session": true,
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the seeded menu item",
+     "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "add it to the cart",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Add to Cart"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the cart",
+     "url": "/cart"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the points field is shown",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "label",
+       "name": "Use points",
+       "exact": false
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "enter 200 points",
+     "target": {
+      "by": "label",
+      "name": "Use points",
+      "exact": false
+     },
+     "value": "200"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the points discount line shows",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "cart-points-discount"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the total drops by the 2.00 discount",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Total: $2.50",
+       "exact": true
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "fill the order name",
+     "target": {
+      "by": "role",
+      "role": "textbox",
+      "nth": 0
+     },
+     "value": "QA RUN {{run_id}} points order"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "fill the phone",
+     "target": {
+      "by": "role",
+      "role": "textbox",
+      "nth": 1
+     },
+     "value": "5550100"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "place the order",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Place Order (Pay on pickup)"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "order confirmation is shown",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Order placed successfully!"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "read the newest order",
+     "method": "GET",
+     "api_path": "/api/orders",
+     "capture": {
+      "ored": "$[0].pointsRedeemed",
+      "odisc": "$[0].discountAmount",
+      "ototal": "$[0].total",
+      "oname": "$[0].name"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "points redeemed stored",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "ored",
+      "value": "200"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "discount stored",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "odisc",
+      "value": "2"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "total stored",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "ototal",
+      "value": "2.5"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Points below the minimum block the order and an API order above the balance is refused",
+   "tags": [
+    "CN5-31",
+    "CN5-32",
+    "AC-2.2"
+   ],
+   "session": true,
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the seeded menu item",
+     "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "add it to the cart",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Add to Cart"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the cart",
+     "url": "/cart"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "enter 50 points, below the minimum",
+     "target": {
+      "by": "label",
+      "name": "Use points",
+      "exact": false
+     },
+     "value": "50"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the below-minimum message shows",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "points-error"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "order with 10 points is refused",
+     "method": "POST",
+     "api_path": "/api/orders",
+     "body": {
+      "type": "pickup",
+      "name": "QA RUN {{run_id}} refuse low",
+      "phone": "5550100",
+      "items": [
+       {
+        "itemId": "{{secret:QA_SEED_ITEM_ID}}",
+        "name": "{{secret:QA_SEED_ITEM_NAME}}",
+        "quantity": 1,
+        "price": 4.5
+       }
+      ],
+      "redeemPoints": 10
+     },
+     "status": 400,
+     "capture": {
+      "rlow": "$.reason",
+      "elow": "$.error"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "low refusal reason",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "rlow",
+      "value": "BELOW_MIN"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "order with more than the balance is refused",
+     "method": "POST",
+     "api_path": "/api/orders",
+     "body": {
+      "type": "pickup",
+      "name": "QA RUN {{run_id}} refuse high",
+      "phone": "5550100",
+      "items": [
+       {
+        "itemId": "{{secret:QA_SEED_ITEM_ID}}",
+        "name": "{{secret:QA_SEED_ITEM_NAME}}",
+        "quantity": 1,
+        "price": 4.5
+       }
+      ],
+      "redeemPoints": 999999
+     },
+     "status": 400,
+     "capture": {
+      "rhigh": "$.reason",
+      "ehigh": "$.error"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "high refusal reason",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "rhigh",
+      "value": "INSUFFICIENT"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "high refusal message",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "ehigh",
+      "value": "You don't have enough points."
+     }
+    }
+   ]
+  },
+  {
+   "name": "Customer cancels an order that held points and the points are refunded",
+   "tags": [
+    "CN5-31",
+    "CN5-32",
+    "AC-2.3"
+   ],
+   "session": true,
+   "steps": [
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "read the balance before cancelling",
+     "method": "GET",
+     "api_path": "/api/loyalty",
+     "capture": {
+      "bal_before": "$.balance"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open My Orders",
+     "url": "/orders"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "cancel the order that held points",
+     "target": {
+      "by": "testid",
+      "name": "order-cancel-{{secret:QA_SEED_LOYALTY_CANCEL_ORDER_ID}}"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "confirm",
+     "target": {
+      "by": "testid",
+      "name": "order-cancel-confirm-{{secret:QA_SEED_LOYALTY_CANCEL_ORDER_ID}}"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the order shows as cancelled",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Order cancelled."
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "read the order back",
+     "method": "GET",
+     "api_path": "/api/orders/{{secret:QA_SEED_LOYALTY_CANCEL_ORDER_ID}}",
+     "capture": {
+      "st": "$.status"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the order is cancelled",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "st",
+      "value": "CANCELLED"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "read the balance after cancelling",
+     "method": "GET",
+     "api_path": "/api/loyalty",
+     "capture": {
+      "bal_after": "$.balance"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "transform",
+     "intent": "balance rise",
+     "from_capture": "bal_after",
+     "expr": ". - $x",
+     "capture": {
+      "refund": "$"
+     },
+     "vars": {
+      "x": "bal_before"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the 200 points came back",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "refund",
+      "value": "200"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Admin completes an order and the customer's points are earned once",
+   "tags": [
+    "CN5-31",
+    "AC-1",
+    "AC-1.1"
+   ],
+   "session": "admin",
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the admin orders page",
+     "url": "/admin/orders"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the seeded order is listed",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "order-{{secret:QA_SEED_LOYALTY_EARN_ORDER_ID}}"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "select",
+     "intent": "set the status to COMPLETED",
+     "target": {
+      "by": "testid",
+      "name": "status-select-{{secret:QA_SEED_LOYALTY_EARN_ORDER_ID}}"
+     },
+     "value": "COMPLETED"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "update confirmation appears",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Order updated",
+       "exact": true
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "read the order back",
+     "method": "GET",
+     "api_path": "/api/orders/{{secret:QA_SEED_LOYALTY_EARN_ORDER_ID}}",
+     "capture": {
+      "earned": "$.pointsEarned",
+      "st": "$.status"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "order is completed",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "st",
+      "value": "COMPLETED"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "pointsEarned is floor of the 4.50 total at the earn rate",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "earned",
+      "value": "4"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "complete it a second time",
+     "method": "PATCH",
+     "api_path": "/api/orders/{{secret:QA_SEED_LOYALTY_EARN_ORDER_ID}}",
+     "body": {
+      "status": "COMPLETED"
+     },
+     "capture": {
+      "again": "$.pointsEarned"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "a second completion earns nothing more",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "again",
+      "value": "4"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Points are unavailable once a promo code is applied, and the API refuses both",
+   "tags": [
+    "CN5-32",
+    "CN5-31",
+    "AC-5"
+   ],
+   "session": true,
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the seeded menu item",
+     "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "add it to the cart",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Add to Cart"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the cart",
+     "url": "/cart"
+    },
+    {
+     "kind": "action",
+     "op": "fill",
+     "intent": "type the promo code",
+     "target": {
+      "by": "label",
+      "name": "Promo code",
+      "exact": true
+     },
+     "value": "{{secret:QA_SEED_PROMO_CART_CODE}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "apply the code",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Apply",
+      "exact": true
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the promo discount shows",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "cart-discount"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the note explains why",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "text",
+       "name": "Points can't be combined with a promo code. Remove the code to use points.",
+       "exact": true
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "the API refuses an order with both",
+     "method": "POST",
+     "api_path": "/api/orders",
+     "body": {
+      "type": "pickup",
+      "name": "QA RUN {{run_id}} both",
+      "phone": "5550100",
+      "items": [
+       {
+        "itemId": "{{secret:QA_SEED_ITEM_ID}}",
+        "name": "{{secret:QA_SEED_ITEM_NAME}}",
+        "quantity": 1,
+        "price": 4.5
+       }
+      ],
+      "redeemPoints": 200,
+      "promoCode": "{{secret:QA_SEED_PROMO_ORDER_CODE}}"
+     },
+     "status": 400,
+     "capture": {
+      "why": "$.reason"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the refusal reason",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "why",
+      "value": "PROMO_AND_POINTS"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Anonymous visitor is told to sign in to earn points",
+   "tags": [
+    "CN5-32",
+    "AC-4"
+   ],
+   "steps": [
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the seeded menu item",
+     "url": "/menu/{{secret:QA_SEED_ITEM_SLUG}}"
+    },
+    {
+     "kind": "action",
+     "op": "click",
+     "intent": "add it to the cart",
+     "target": {
+      "by": "role",
+      "role": "button",
+      "name": "Add to Cart"
+     }
+    },
+    {
+     "kind": "action",
+     "op": "navigate",
+     "intent": "open the cart",
+     "url": "/cart"
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the sign-in-to-earn-points hint shows",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "testid",
+       "name": "cart-signin-hint"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the hint links to sign in",
+     "expected": {
+      "kind": "visible",
+      "target": {
+       "by": "role",
+       "role": "link",
+       "name": "Sign in",
+       "exact": true
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "no points field is offered",
+     "expected": {
+      "kind": "hidden",
+      "target": {
+       "by": "testid",
+       "name": "points-note"
+      }
+     },
+     "timeout_ms": 15000
+    },
+    {
+     "kind": "action",
+     "op": "api",
+     "intent": "the loyalty API refuses an anonymous caller",
+     "method": "GET",
+     "api_path": "/api/loyalty",
+     "status": 401,
+     "capture": {
+      "e": "$.error"
+     }
+    },
+    {
+     "kind": "assert",
+     "op": "assert",
+     "intent": "the refusal is reported",
+     "expected": {
+      "kind": "capture_equals",
+      "capture_name": "e",
+      "value": "Unauthorized"
+     }
+    }
+   ]
+  }
+ ]
+}
