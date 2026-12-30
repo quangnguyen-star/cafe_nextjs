@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { TopSellerBanner } from "@/components/home/TopSellerBanner";
 
 export default function HomePage() {
   return (
@@ -35,6 +36,8 @@ export default function HomePage() {
                  className="w-full h-full object-cover" />
         </div>
       </section>
+
+      <TopSellerBanner />
 
       <section className="grid gap-6 md:grid-cols-2">
         <div className="bg-white rounded-xl shadow-sm border p-4">
