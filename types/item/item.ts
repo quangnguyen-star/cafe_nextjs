@@ -1,3 +1,8 @@
+export type ItemBadgesType = {
+    topSeller: boolean,
+    hot: boolean
+}
+
 export interface ItemType {
     id: string,
     name: string,
@@ -11,7 +16,8 @@ export interface ItemType {
     categoryId?: string,
     active?: Boolean,
     isPopular?: Boolean,
-    isSpecial?: Boolean
+    isSpecial?: Boolean,
+    badges?: ItemBadgesType
 }
 
 export type MultiPriceType = {

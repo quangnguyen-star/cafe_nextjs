@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { ItemCustomizer } from "@/components/menu/ItemCustomizer";
+import { ItemBadges } from "@/components/menu/ItemBadges";
+import { getItemBadges } from "@/lib/item-metrics";
 import Image from "next/image";
 
 type Props = {
@@ -22,6 +24,12 @@ export default async function ItemDetailPage({ params }: Props) {
     notFound();
   }
 
+  const { topSellers, hot } = await getItemBadges();
+  const badges = {
+    topSeller: topSellers.includes(item.id),
+    hot: hot.includes(item.id),
+  };
+
   return (
     <div className="grid gap-8 md:grid-cols-2">
       <div className="relative aspect-[4/3] bg-slate-200 rounded-xl flex items-center justify-center text-sm text-slate-700">
@@ -34,6 +42,7 @@ export default async function ItemDetailPage({ params }: Props) {
 
       <div className="space-y-4">
         <div>
+          <ItemBadges badges={badges} />
           <h1 className="text-2xl font-semibold">{item.name}</h1>
           {item.description && (
             <p className="text-slate-600 text-sm mt-1">

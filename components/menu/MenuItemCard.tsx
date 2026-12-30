@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ItemType } from "@/types/item/item";
+import { ItemBadges } from "@/components/menu/ItemBadges";
 
 type Props = {
   item: ItemType;
@@ -21,6 +22,7 @@ export function MenuItemCard({ item }: Props) {
                         : null}
       </Link>
       <div className="flex-1 space-y-1">
+        <ItemBadges badges={item.badges} />
         <h2 className="font-medium text-sm">{item.name}</h2>
         {item.description && (
           <p className="text-xs text-slate-600 line-clamp-2">
