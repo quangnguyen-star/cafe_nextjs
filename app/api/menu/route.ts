@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getItemBadges } from "@/lib/item-metrics";
 
 export async function GET() {
   const categories = await prisma.category.findMany({
@@ -12,7 +13,15 @@ export async function GET() {
       },
     },
   });
-  return NextResponse.json({ categories });
+  const { topSellers, hot } = await getItemBadges();
+  const withBadges = categories.map((c) => ({
+    ...c,
+    items: c.items.map((i) => ({
+      ...i,
+      badges: { topSeller: topSellers.includes(i.id), hot: hot.includes(i.id) },
+    })),
+  }));
+  return NextResponse.json({ categories: withBadges });
 }
 
 export async function POST(request: Request) {
