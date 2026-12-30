@@ -42,4 +42,4 @@ RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /out ./
 USER app
 EXPOSE 3000
-CMD ["sh", "-c", "if [ -z \"$NEXTAUTH_SECRET\" ]; then [ -s /tmp/.nextauth-secret ] || head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \\n' > /tmp/.nextauth-secret; export NEXTAUTH_SECRET=$(cat /tmp/.nextauth-secret); fi; node_modules/.bin/prisma db push --skip-generate; if [ -f .fleet-standalone ]; then exec node server.js; else exec node_modules/.bin/next start -H 0.0.0.0 -p \"$PORT\"; fi"]
+CMD ["sh", "-c", "if [ -z \"$NEXTAUTH_SECRET\" ]; then [ -s \"$HOME/.nextauth-secret\" ] || (umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \\n' > \"$HOME/.nextauth-secret\"); export NEXTAUTH_SECRET=$(cat \"$HOME/.nextauth-secret\"); fi; node_modules/.bin/prisma db push --skip-generate; if [ -f .fleet-standalone ]; then exec node server.js; else exec node_modules/.bin/next start -H 0.0.0.0 -p \"$PORT\"; fi"]
